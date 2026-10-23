@@ -1,0 +1,30 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam sequenceArrowColor #334155
+skinparam participantBackgroundColor #EAF2FF
+skinparam participantBorderColor #64748B
+skinparam noteBackgroundColor #FFF7DF
+skinparam noteBorderColor #D6B65E
+hide footbox
+title Post-handshake attestation (conceptual; not implemented here)
+participant "Client / Verifier" as C
+participant "CCA server / Attester" as S
+participant "CCA platform" as T
+C <-> S: Complete TLS handshake
+note over C,S: Encrypted channel established; environment not yet attested\nSensitive application traffic remains gated
+C -> C: Generate fresh random challenge
+C -> S: Attestation request + challenge (over TLS)
+C -> C: Derive current TLS channel-binding value
+S -> S: Derive current TLS channel-binding value
+S -> T: Collect evidence bound to challenge + channel
+T --> S: Signed attestation evidence
+S --> C: Attestation response (over same TLS channel)
+C -> C: Verify chain, signatures, challenge,\nchannel binding and environment policy
+alt Verification rejected
+  C -> C: Reject resource release and terminate session
+else Verification accepted
+  C -> S: Release business data over the same TLS channel
+end
+note over C,S: Alternative architecture only\nCurrent C and Rust implementations use handshake-bound attestation
+@enduml

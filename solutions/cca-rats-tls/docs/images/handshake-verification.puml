@@ -1,0 +1,31 @@
+@startuml
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam sequenceArrowColor #334155
+skinparam participantBackgroundColor #EAF2FF
+skinparam participantBorderColor #64748B
+skinparam noteBackgroundColor #FFF7DF
+skinparam noteBorderColor #D6B65E
+hide footbox
+title Handshake-bound attestation (Rust)
+actor "Client application" as App
+participant "Client RA-TLS" as C
+participant "CCA server RA-TLS" as S
+participant "CCA / Linux TSM" as T
+App -> C: Negotiate RA-TLS connection
+C -> S: ClientHello: random + key_share
+S -> S: Bind leaf public key and handshake context
+S -> T: Collect evidence with bound challenge
+T --> S: CCA token + device certificate
+S -> C: TLS certificate carrying evidence
+C <-> S: Complete underlying TLS handshake
+note over C,S: TLS completion is not RA-TLS API success
+C -> C: Verify chain, signatures and bindings
+C -> C: Run configured RIM / platform callback
+alt Evidence or configured policy rejected
+  C --> App: Return error; do not expose stream
+else Checks accepted
+  C --> App: Return verified RA-TLS stream
+end
+note over App,C: Application enforces configured checks before resource release
+@enduml
