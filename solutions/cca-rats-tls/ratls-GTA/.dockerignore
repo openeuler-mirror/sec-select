@@ -1,0 +1,8 @@
+# Allow only build inputs; local certificates and credentials never enter context.
+**
+!Cargo.toml
+!Cargo.lock
+!.cargo/
+!.cargo/config.toml
+!src/
+!src/**

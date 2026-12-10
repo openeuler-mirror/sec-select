@@ -1,0 +1,25 @@
+# 日志级别：off/error/warn/info/debug/trace；日志输出到 stderr。
+log_level: info
+
+# 证明类型：virt_cca（默认）或 tpm；客户端与服务端需一致。
+attester_type: virt_cca
+
+# 服务端监听地址和端口。
+listen: "0.0.0.0:31443"
+
+# TLS 服务端证书链和匹配私钥。
+tls_cert: "/etc/ratls/certs/server-chain.pem"
+tls_key: "/etc/ratls/certs/server-key.pem"
+
+# 本机 GTA agent 证据采集接口。
+agent_socket: "/var/run/attestation_agent.sock"
+
+# 固定下游 HTTP(S) origin，不含业务路径。客户的路径和查询参数原样转发。
+upstream_url: "http://127.0.0.1:8080"
+# HTTPS 下游可额外指定私有 CA；否则使用系统信任配置。
+# upstream_ca: "/etc/ratls/certs/upstream-ca.pem"
+# 包含下游连接、请求及完整响应读取；应小于 client 的 timeout_secs。
+upstream_timeout_secs: 25
+
+max_connections: 256
+timeout_secs: 30

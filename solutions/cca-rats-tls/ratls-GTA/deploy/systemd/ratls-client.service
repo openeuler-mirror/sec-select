@@ -1,0 +1,25 @@
+[Unit]
+Description=RATLS HTTP/HTTPS forwarding client
+Wants=network-online.target
+After=network-online.target
+StartLimitIntervalSec=60
+StartLimitBurst=5
+
+[Service]
+Type=simple
+User=ratls
+Group=ratls
+WorkingDirectory=/etc/ratls
+ExecStart=/etc/ratls/bin/ratls client-serve --config /etc/ratls/client.yaml
+Restart=on-failure
+RestartSec=5
+KillSignal=SIGINT
+TimeoutStopSec=15
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,37 @@
+services:
+  client:
+    image: ${RATLS_CLIENT_IMAGE:-ratls-client:local}
+    build:
+      context: ../..
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    ports:
+      # HTTPS ingress has no user authentication; expose only where needed.
+      - "127.0.0.1:10443:10443"
+    environment:
+      GTA_API_KEY: ${GTA_API_KEY:-}
+    volumes:
+      - type: bind
+        source: ${RATLS_CLIENT_CONFIG:-/etc/ratls/client.yaml}
+        target: /etc/ratls/client.yaml
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${RATLS_CLIENT_CERTS:-/etc/ratls/certs}
+        target: /etc/ratls/certs
+        read_only: true
+        bind:
+          create_host_path: false
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    stop_signal: SIGINT
+    stop_grace_period: 15s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
