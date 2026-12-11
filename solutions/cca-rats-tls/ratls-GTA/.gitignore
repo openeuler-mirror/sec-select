@@ -1,0 +1,8 @@
+/target
+/dist
+
+__pycache__/
+*.pyc
+
+# Private keys stay local and are never packaged.
+/config/certs/*key*

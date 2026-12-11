@@ -1,0 +1,85 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ratls-client
+  labels:
+    app.kubernetes.io/name: ratls-client
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: ratls-client
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: ratls-client
+    spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 15
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: client
+          # Replace with your registry and immutable version before applying.
+          image: ratls-client:local
+          imagePullPolicy: IfNotPresent
+          args: ["client-serve", "--config", "/etc/ratls/client.yaml"]
+          ports:
+            - name: https
+              containerPort: 10443
+          # Enable together with gta.api_key only when GTA requires an API key.
+          # Create ratls-client-gta before uncommenting this block.
+          # env:
+          #   - name: GTA_API_KEY
+          #     valueFrom:
+          #       secretKeyRef:
+          #         name: ratls-client-gta
+          #         key: GTA_API_KEY
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: "1"
+              memory: 1Gi
+          # These probes check the listener, not upstream attestation or delivery.
+          startupProbe:
+            tcpSocket:
+              port: https
+            periodSeconds: 2
+            failureThreshold: 30
+          readinessProbe:
+            tcpSocket:
+              port: https
+            periodSeconds: 5
+          lifecycle:
+            preStop:
+              exec:
+                # Explicit SIGINT also works with runtimes that send SIGTERM.
+                command: ["/bin/sh", "-c", "kill -INT 1"]
+          volumeMounts:
+            - name: config
+              mountPath: /etc/ratls/client.yaml
+              subPath: client.yaml
+              readOnly: true
+            - name: certs
+              mountPath: /etc/ratls/certs
+              readOnly: true
+      volumes:
+        - name: config
+          configMap:
+            name: ratls-client-config
+        - name: certs
+          secret:
+            secretName: ratls-client-certs
+            defaultMode: 0440

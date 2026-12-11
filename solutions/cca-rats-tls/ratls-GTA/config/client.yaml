@@ -1,0 +1,49 @@
+# 调用链：客户 curl → 本 client 的 HTTP/HTTPS 入口 → RATLS server → 下游业务服务。
+# 客户入口协议与 gta.url 独立；client 到 server 始终使用 TLS + 远程证明。
+
+# 1. 客户调用入口：http 与 https 二选一，不可同时配置，无 enabled 开关。
+# HTTP 入口无需证书。请求示例：http://client.example.com:10080/v1/chat/completions
+http:
+  listen: "0.0.0.0:10080"
+
+# 如需 HTTPS，删除上面的 http 配置块，改用以下 https 配置块。
+# https:
+#   listen: "0.0.0.0:10443"
+#   tls_cert: "/etc/ratls/certs/https.pem"
+#   tls_key: "/etc/ratls/certs/https-key.pem"
+# 入口不做用户认证；HTTP 入口以明文传输，适用于可信网络或前置 TLS 代理。
+
+# 2. 连接 RATLS 服务端（TLS + 远程证明）
+# 内置证书包含 ratls.local；部署时将其解析到实际 server IP。
+# tls_ca 已随安装包提供，无需导入系统信任库。
+server: "ratls.local:31443"
+tls_ca: "/etc/ratls/certs/tls-ca.pem"
+# 证明类型：virt_cca（默认）或 tpm；客户端与服务端需一致。
+# 客户端无需本地 agent。
+attester_type: virt_cca
+# 连接有效期，单位秒，至少 30；到期自动重连并重新证明。
+connection_ttl_secs: 86400
+
+# 3. GTA 远程证明验证服务
+# 与上面的客户入口独立，支持 HTTP 或 HTTPS。
+gta:
+  # 仅填写 origin，不含 API 路径；例如 http://gta.example.com:8080。
+  url: "https://gta.example.com:8443"
+  user_id: "your-tenant-id"
+  # 仅 GTA 开启 API-key 鉴权时启用；这是环境变量名，不是 key 本身。
+  # api_key: "GTA_API_KEY"
+  # HTTPS 可选附加 CA；不配置则使用系统信任配置。HTTP 时删除此项。
+  ca: "/etc/ratls/certs/gta-ca.pem"
+
+# 4. 容量、正文大小与超时
+# 入口等待转发的请求上限，HTTP/HTTPS 共用。
+max_pending_requests: 16
+# 请求和响应正文各自的大小上限，仅在 client 配置；自动传给 server 执行。
+max_body_bytes: 16777216  # 16 MiB
+# 各阶段超时：TLS/证明、入口正文读取、等待代理结果、入口响应写回。
+# 响应写回独立计时；调用者不读取时，到期关闭连接并释放容量。
+timeout_secs: 30
+
+# 5. 日志（输出到 stderr）
+# 可选：off/error/warn/info/debug/trace。
+log_level: info
